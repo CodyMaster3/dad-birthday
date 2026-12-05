@@ -34,8 +34,8 @@
   .s-heart { --bg: #ffa6c9; --ink: #2b0a1a; }
   .s-dad   { --bg: #0f6b57; --ink: #f3ffe9; }
   .s-habits{ --bg: #f4e04d; --ink: #1d1a00; }
-  .s-jokes { --bg: #7b3cff; --ink: #fff; }
   .s-custom{ --bg: #ff5a36; --ink: #1a0b05; }
+  .s-future { --bg: #7b3cff; --ink: #fff; }
   .s-final { --bg: #fff1dc; --ink: #2a1608; }
 
   h1, h2 { font-family: var(--font-display); margin: 0; line-height: 1.05; letter-spacing: -0.02em; }
@@ -144,6 +144,21 @@
   .btn:focus-visible, .hero-emoji:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   .btn-gift { background: #2a1608; color: #fff1dc; }
 
+  .wishes { display: grid; gap: 12px; }
+  .wish-card {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+    background: rgba(255, 255, 255, .14); border: 0; border-radius: var(--radius); padding: 14px 16px;
+    transition: background .2s, color .2s;
+  }
+  .wish-card:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .wish-card[aria-pressed="true"] { background: #fff; color: #2a0f7a; }
+  .wish-emoji { font-size: 2rem; }
+  .wish-text { display: flex; flex-direction: column; }
+  .wish-title { font-size: 1.1rem; font-weight: 800; }
+  .wish-note { opacity: .8; }
+  .wish-mark { font-size: 1.5rem; min-width: 1.5rem; }
+  
   .wish p + p { margin-top: 12px; }
   .wish { font-size: 1.12rem; }
   .toast {
@@ -204,14 +219,12 @@
     <div class="habits" id="customList"></div>
   </section>
 
-  <section class="slide s-jokes">
-    <h2>Фирменные папины шутки</h2>
-    <div class="big"><span id="jokeCount">0</span></div>
-    <p class="big-label" id="jokeLabel"></p>
-    <p class="lead">Считаем вместе — жми на кнопку каждый раз, когда папа пошутил.</p>
-    <button class="btn" id="jokeBtn" type="button">+1 фирменная шутка 😄</button>
-    <p class="muted" id="jokeNote"></p>
-  </section>
+<section class="slide s-future">
+  <h2>А впереди ещё столько всего</h2>
+  <p class="lead">Нажимай на мечты — пусть сбываются 🙂</p>
+  <div class="wishes" id="wishes"></div>
+  <p class="big-label" id="wishProgress"></p>
+</section>
 
   <section class="slide s-final" id="finalSlide">
     <h2>С днём рождения! 🎉</h2>
@@ -259,7 +272,6 @@ const CONFIG = {
   sonBirth: "2000-04-06",  // точка отсчёта стажа отцовства
   heartBpm: 70,             // средний пульс (ударов в минуту)
   animationMs: 1800,        // длительность накрутки цифр
-  storageKey: "dad-card:jokes",
   easterEggClicks: 5,       // сколько кликов по торту открывают окно
   // TODO: [положи фото открытки в папку images/ рядом с index.html и поправь путь, если имя файла другое]
   postcardPhoto: "rome-postcard.jpg",
@@ -267,10 +279,10 @@ const CONFIG = {
     heroSub: "Специальный выпуск к твоему дню рождения",
     heartNote: "Считаем по среднему пульсу — 70 ударов в минуту.",
     dadSince: "С 6 апреля 2000 года — самая важная должность!",
-    jokeNote: "Счётчик сохраняется на этом устройстве.",
     modalTitle: "Открытка из Рима 💌",
     modalText: "Она так и не доехала, зато пожелания доехали. Пусть хотя бы здесь она до тебя дойдёт!",
-    modalFallback: "Фото пока не добавлено: положи файл images/rome-postcard.jpg рядом с index.html."
+    modalFallback: "Фото пока не добавлено: положи файл images/rome-postcard.jpg рядом с index.html.",
+    wishesAll: "Всё сбудется! 🎉",
   },
   // Формы слов: [1 день, 2 дня, 5 дней]
   words: {
@@ -280,7 +292,6 @@ const CONFIG = {
     hour:   ["час", "часа", "часов"],
     minute: ["минута", "минуты", "минут"],
     second: ["секунда", "секунды", "секунд"],
-    joke:   ["фирменная шутка", "фирменные шутки", "фирменных шуток"]
   },
   // years × perYear = итоговое значение. Меняй коэффициенты под реальность.
   habits: [
@@ -288,6 +299,14 @@ const CONFIG = {
     { emoji: "🤸", years: 6,  perYear: 365, label: ["утренняя зарядка", "утренние зарядки", "утренних зарядок"], note: "~6 лет, каждый день" },
     { emoji: "🧘", years: 4,  perYear: 300, label: ["практика для души", "практики для души", "практик для души"], note: "~4 года, около 300 раз в год" },
     { emoji: "🏋️", years: 2,  perYear: 150, label: ["поход в зал", "похода в зал", "походов в зал"], note: "~2 года, примерно 3 раза в неделю" }
+  ],
+    // Мечты для слайда «Впереди ещё многое»
+  wishes: [
+    // TODO: [поправь названия и добавь свои мечты — каждая карточка берётся отсюда]
+    { emoji: "🚙", title: "Volkswagen Tayron", note: "Новая машина мечты" },
+    { emoji: "🌍", title: "Путешествия по миру", note: "Столько мест ещё не увидено" },
+    { emoji: "🧘", title: "Духовное развитие", note: "Всё глубже и глубже" },
+    { emoji: "💰", title: "Финансовая свобода", note: "Чтобы мечты не упирались в цену" }
   ]
 };
 
@@ -519,7 +538,6 @@ function renderStaticMetrics(now) {
   $("heroSub").textContent = CONFIG.texts.heroSub;
   $("heartNote").textContent = CONFIG.texts.heartNote;
   $("dadSince").textContent = CONFIG.texts.dadSince;
-  $("jokeNote").textContent = CONFIG.texts.jokeNote;
 
   setCounter("ageYears", age.years);
   $("ageLabel").textContent = isBirthday
@@ -582,35 +600,58 @@ function startDadTimer() {
   setInterval(updateDadTimer, 1000);
 }
 
-/* ---------- Счётчик шуток (localStorage) ---------- */
 
-/** @returns {number} сохранённое количество шуток */
-function loadJokes() {
-  try { return Number(localStorage.getItem(CONFIG.storageKey)) || 0; }
-  catch { return 0; } // приватный режим / запрет хранилища
+/**
+ * Строит HTML карточек мечт.
+ * @param {Array<{emoji:string, title:string, note:string}>} wishes
+ * @returns {string}
+ */
+function buildWishCards(wishes) {
+  return wishes.map((w, i) => `
+    <button class="wish-card" type="button" data-index="${i}" aria-pressed="false">
+      <span class="wish-emoji" aria-hidden="true">${w.emoji}</span>
+      <span class="wish-text">
+        <b class="wish-title">${w.title}</b>
+        <small class="wish-note">${w.note}</small>
+      </span>
+      <span class="wish-mark" aria-hidden="true"></span>
+    </button>`).join("");
 }
 
-/** @param {number} n */
-function saveJokes(n) {
-  try { localStorage.setItem(CONFIG.storageKey, String(n)); } catch { /* ничего страшного */ }
+/**
+ * Обновляет подпись «Сбудется: N из M».
+ * @param {number} done
+ * @param {number} total
+ */
+function renderWishProgress(done, total) {
+  $("wishProgress").textContent =
+    done === total ? CONFIG.texts.wishesAll : `Сбудется: ${done} из ${total}`;
 }
 
-/** Обновляет число и подпись счётчика шуток. */
-function renderJokes(n) {
-  $("jokeCount").textContent = formatNumber(n);
-  $("jokeLabel").textContent = pluralize(n, CONFIG.words.joke);
-}
+/** Слайд мечт: клик по карточке отмечает мечту и запускает конфетти из этой карточки. */
+function initWishes() {
+  const box = $("wishes");
+  const total = CONFIG.wishes.length;
+  box.innerHTML = buildWishCards(CONFIG.wishes);
+  renderWishProgress(0, total);
 
-/** Подключает кнопку «+1 фирменная шутка». */
-function initJokeCounter() {
-  let count = loadJokes();
-  renderJokes(count);
-  $("jokeBtn").addEventListener("click", () => {
-    count += 1;
-    saveJokes(count);
-    renderJokes(count);
-    // TODO: [добавь «ачивки» на круглые числа: на 10, 50, 100 шуток показывать showToast() со смешным текстом]
-    fireConfetti({ origin: { y: 0.6 } });
+  box.addEventListener("click", (e) => {
+    const card = e.target.closest(".wish-card");
+    if (!card) return;
+
+    const isOn = card.getAttribute("aria-pressed") !== "true";
+    card.setAttribute("aria-pressed", String(isOn));
+    card.querySelector(".wish-mark").textContent = isOn ? "✨" : "";
+
+    const done = box.querySelectorAll('[aria-pressed="true"]').length;
+    renderWishProgress(done, total);
+
+    // TODO: [добавь, например, тост с пожеланием под конкретную мечту: showToast(CONFIG.wishes[card.dataset.index].wish)]
+    if (isOn) {
+      const r = card.getBoundingClientRect();
+      fireConfetti({ origin: { x: (r.left + r.width / 2) / innerWidth, y: r.top / innerHeight } });
+    }
+    if (done === total) fireFireworks();
   });
 }
 
@@ -689,8 +730,8 @@ function init() {
   const now = new Date();
   renderStaticMetrics(now);
   renderHabits(now);
+  initWishes();
   startDadTimer();
-  initJokeCounter();
   initPostcardModal();
   initPostcardModal();
   initPhotoViewer();
