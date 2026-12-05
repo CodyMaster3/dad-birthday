@@ -83,7 +83,8 @@
   .modal[open] { animation: modal-in .3s ease-out; }
   @keyframes modal-in { from { opacity: 0; scale: .92; } }
   .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-  .modal img { width: 100%; max-height: 55vh; object-fit: contain; border-radius: 14px; background: rgba(42, 22, 8, .08); }
+  .modal img { width: 100%; max-height: 55vh; object-fit: contain; border-radius: 14px; background: rgba(42, 22, 8, .08); cursor: zoom-in; }
+  .modal-zoom-hint { opacity: 0.7; text-align: center; }
   .modal-fallback { padding: 24px 16px; border: 2px dashed rgba(42, 22, 8, .35); border-radius: 14px; text-align: center; }
   .modal-close {
     align-self: flex-end; width: 44px; height: 44px; border: 0; border-radius: 50%;
@@ -91,6 +92,30 @@
   }
   .modal-close:focus-visible { outline: 3px solid #2a1608; outline-offset: 3px; }
   .scroll-hint { font-weight: 800; opacity: .8; }
+
+/* Полноэкранный просмотр */
+  .viewer {
+    border: 0; padding: 0; max-width: none; max-height: none;
+    width: 100vw; height: 100vh; height: 100dvh;
+    background: #000; color: #fff;
+  }
+  .viewer[open] { display: flex; flex-direction: column; }
+  .viewer-scroll { flex: 1; min-height: 0; overflow: auto; }   /* прокрутка пальцем при приближении */
+  .viewer-scroll img {
+    display: block; width: 100%; height: 100%;
+    object-fit: contain; cursor: zoom-in;
+  }
+  .viewer-scroll.zoomed img {
+    width: 250%;            /* ← коэффициент приближения, меняйте под своё фото */
+    height: auto; max-width: none; cursor: zoom-out;
+  }
+  .viewer-close {
+    position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 1;
+    width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: rgba(255, 255, 255, .9); color: #000; font-size: 1.1rem; cursor: pointer;
+  }
+  .viewer-hint { margin: 0; padding: 10px; text-align: center; font-size: .9rem; opacity: .7; }
+
 
   .timer { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .timer-cell { background: rgba(255,255,255,.14); border-radius: var(--radius); padding: 14px 16px; }
@@ -208,9 +233,17 @@
     <button class="modal-close" id="modalClose" type="button" aria-label="Закрыть">✕</button>
     <h2 id="modalTitle"></h2>
     <img id="modalPhoto" alt="Открытка из Рима, которая не доехала">
+    <small class="modal-zoom-hint">🔍 Нажми на фото, чтобы открыть на весь экран</small>
     <p class="modal-fallback" id="modalFallback" hidden></p>
     <p id="modalText"></p>
   </div>
+</dialog>
+<dialog class="viewer" id="photoViewer" aria-label="Фото на весь экран">
+  <button class="viewer-close" id="viewerClose" type="button" aria-label="Закрыть">✕</button>
+  <div class="viewer-scroll" id="viewerScroll">
+    <img id="viewerPhoto" alt="Открытка из Рима, которая не доехала">
+  </div>
+  <p class="viewer-hint">Нажми на фото, чтобы приблизить</p>
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
@@ -608,6 +641,25 @@ function initPostcardModal() {
   modal.addEventListener("close", fireFireworks);
 }
 
+/**
+ * Полноэкранный просмотр фото: тап по фото в модалке открывает его,
+ * тап по фото в просмотрщике переключает приближение.
+ */
+function initPhotoViewer() {
+  const viewer = $("photoViewer");
+  const scroll = $("viewerScroll");
+  const viewerPhoto = $("viewerPhoto");
+  const modalPhoto = $("modalPhoto");
+
+  modalPhoto.addEventListener("click", () => {
+    viewerPhoto.src = modalPhoto.currentSrc || modalPhoto.src;
+    scroll.classList.remove("zoomed");
+    viewer.showModal();
+  });
+  viewerPhoto.addEventListener("click", () => scroll.classList.toggle("zoomed"));
+  $("viewerClose").addEventListener("click", () => viewer.close());
+}
+
 /** Секрет: N кликов по торту в первом слайде открывают окно с открыткой. */
 function initEasterEgg() {
   let clicks = 0;
@@ -641,6 +693,8 @@ function init() {
   startDadTimer();
   initJokeCounter();
   initPostcardModal();
+  initPostcardModal();
+  initPhotoViewer();
   initEasterEgg();
   initFinalCelebration();
   observeCounters(document.querySelectorAll(".count"));
