@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Жизнь в цифрах — с днём рождения!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+    --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --pad: clamp(20px, 6vw, 64px);
+    --radius: 20px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-snap-type: y proximity; scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: var(--font-body); font-size: 1.05rem; line-height: 1.5;
+    background: #111; color: #111;
+  }
+  /* Каждый слайд — цветной экран на всю высоту. Цвета задаются переменными. */
+  .slide {
+    min-height: 100vh; min-height: 100svh;
+    padding: calc(var(--pad) + env(safe-area-inset-top, 0px)) var(--pad) var(--pad);
+    display: flex; flex-direction: column; justify-content: center; gap: 18px;
+    scroll-snap-align: start;
+    background: var(--bg); color: var(--ink);
+  }
+  .slide > * { max-width: 760px; width: 100%; margin-inline: auto; }
+  .s-hero  { --bg: #ff5a36; --ink: #1a0b05; }
+  .s-age   { --bg: #2a2af0; --ink: #fff; }
+  .s-heart { --bg: #ffa6c9; --ink: #2b0a1a; }
+  .s-dad   { --bg: #0f6b57; --ink: #f3ffe9; }
+  .s-habits{ --bg: #f4e04d; --ink: #1d1a00; }
+  .s-jokes { --bg: #7b3cff; --ink: #fff; }
+  .s-custom{ --bg: #ff5a36; --ink: #1a0b05; }
+  .s-final { --bg: #fff1dc; --ink: #2a1608; }
+
+  h1, h2 { font-family: var(--font-display); margin: 0; line-height: 1.05; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(2.4rem, 11vw, 5rem); font-weight: 800; }
+  h2 { font-size: clamp(1.3rem, 5vw, 2rem); font-weight: 600; }
+  p { margin: 0; }
+  .lead { font-size: 1.2rem; font-weight: 600; }
+  .muted { opacity: .75; }
+
+  /* Главные цифры — единственный «громкий» элемент на экране */
+  .big {
+    font-family: var(--font-display); font-weight: 800; line-height: 1;
+    font-size: clamp(3rem, 17vw, 7.5rem); letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums; word-break: break-word;
+  }
+  .big-label { font-size: 1.3rem; font-weight: 800; }
+
+  .hero-emoji {
+    font-size: 4rem; background: none; border: 0; cursor: pointer; padding: 0;
+    width: fit-content; margin-left: max(0px, calc((100% - 760px) / 2)); margin-right: auto;
+    transform-origin: 50% 90%; transition: scale .15s;
+    /* Лёгкое «парение» + периодическая тряска (translate и rotate не конфликтуют) */
+    animation: cake-bob 2.6s ease-in-out infinite, cake-shake 3.4s ease-in-out infinite;
+  }
+  .hero-emoji:active { scale: .85; }
+  @keyframes cake-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+  @keyframes cake-shake {
+    0%, 62%, 100% { rotate: 0deg; }
+    66% { rotate: -14deg; } 70% { rotate: 12deg; } 74% { rotate: -10deg; }
+    78% { rotate: 8deg; } 82% { rotate: -4deg; } 86% { rotate: 0deg; }
+  }
+
+  /* Пульс сердца: длительность удара берётся из CONFIG.heartBpm через --beat */
+  .pulse-heart { display: inline-block; animation: heartbeat var(--beat, .86s) ease-in-out infinite; }
+  @keyframes heartbeat {
+    0%, 100% { scale: 1; } 15% { scale: 1.3; } 30% { scale: 1; } 45% { scale: 1.18; } 60% { scale: 1; }
+  }
+
+  /* Модальное окно с открыткой */
+  .modal {
+    border: 0; padding: 0; border-radius: 24px; width: min(92vw, 520px); max-height: 90vh;
+    overflow: auto; background: #fff1dc; color: #2a1608;
+  }
+  .modal::backdrop { background: rgba(10, 5, 20, .75); }
+  .modal[open] { animation: modal-in .3s ease-out; }
+  @keyframes modal-in { from { opacity: 0; scale: .92; } }
+  .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .modal img { width: 100%; max-height: 55vh; object-fit: contain; border-radius: 14px; background: rgba(42, 22, 8, .08); }
+  .modal-fallback { padding: 24px 16px; border: 2px dashed rgba(42, 22, 8, .35); border-radius: 14px; text-align: center; }
+  .modal-close {
+    align-self: flex-end; width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: #2a1608; color: #fff1dc; font-size: 1.1rem; cursor: pointer;
+  }
+  .modal-close:focus-visible { outline: 3px solid #2a1608; outline-offset: 3px; }
+  .scroll-hint { font-weight: 800; opacity: .8; }
+
+  .timer { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .timer-cell { background: rgba(255,255,255,.14); border-radius: var(--radius); padding: 14px 16px; }
+  .timer-cell b {
+    display: block; font-family: var(--font-display); font-size: clamp(1.8rem, 9vw, 3rem);
+    font-variant-numeric: tabular-nums; line-height: 1.1;
+  }
+  .timer-cell span { font-weight: 600; opacity: .85; }
+
+  .habits { display: grid; gap: 12px; }
+  .habit {
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center;
+    background: #1d1a00; color: #f4e04d; border-radius: var(--radius); padding: 16px 18px;
+  }
+  .habit-emoji { font-size: 2.2rem; grid-row: span 2; }
+  .habit-value { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.6rem, 8vw, 2.4rem); font-variant-numeric: tabular-nums; }
+  .habit-label { font-weight: 600; opacity: .9; }
+
+  .btn {
+    font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; text-decoration: none; text-align: center;
+    display: inline-block; border: 0; border-radius: 999px; padding: 16px 28px;
+    background: #fff; color: #2a0f7a; transition: transform .15s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: scale(.96); }
+  .btn:focus-visible, .hero-emoji:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+  .btn-gift { background: #2a1608; color: #fff1dc; }
+
+  .wish p + p { margin-top: 12px; }
+  .wish { font-size: 1.12rem; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%);
+    background: #111; color: #fff; padding: 12px 20px; border-radius: 999px; font-weight: 600;
+    transition: transform .3s; z-index: 10; max-width: 90vw; text-align: center;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+  [hidden] { display: none !important; }
+  @media (min-width: 700px) { .timer { grid-template-columns: repeat(4, 1fr); } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; } * { transition: none !important; }
+    .hero-emoji, .pulse-heart, .modal[open] { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <section class="slide s-hero">
+    <button class="hero-emoji" id="easterEggBtn" type="button" aria-label="Секретная кнопка: нажми на торт">🎂</button>
+    <h1 id="heroTitle">Жизнь<br>в цифрах</h1>
+    <p class="lead" id="heroSub"></p>
+    <p class="scroll-hint">Листай вниз ↓</p>
+  </section>
+
+  <section class="slide s-age">
+    <h2>Тебе исполняется</h2>
+    <div class="big"><span class="count" id="ageYears"></span></div>
+    <p class="big-label" id="ageLabel"></p>
+    <p class="lead">А это значит, что ты уже прожил:</p>
+    <div class="big"><span class="count" id="daysLived"></span></div>
+    <p class="big-label" id="daysLivedLabel"></p>
+  </section>
+
+  <section class="slide s-heart">
+    <h2>Твоё сердце за это время <span class="pulse-heart" aria-hidden="true">❤️</span></h2>
+    <div class="big"><span class="count" id="heartbeats" data-live="heartbeats"></span></div>
+    <p class="big-label">раз стукнуло — и ни разу не подвело</p>
+    <p class="muted" id="heartNote"></p>
+  </section>
+
+  <section class="slide s-dad">
+    <h2>Стаж лучшего папы</h2>
+    <p class="lead" id="dadSince"></p>
+    <div class="timer" id="dadTimer" aria-live="off"></div>
+    <p class="muted">Таймер идёт в реальном времени. Остановить его нельзя 😉</p>
+  </section>
+
+  <section class="slide s-habits">
+    <h2>Твои привычки в цифрах</h2>
+    <div class="habits" id="habits"></div>
+    <p class="muted">Это приблизительные подсчёты, но они честные.</p>
+  </section>
+
+  <!-- Появляется только если getCustomMetrics() вернул хотя бы одну метрику -->
+  <section class="slide s-custom" id="customSlide" hidden>
+    <h2>Особые достижения</h2>
+    <div class="habits" id="customList"></div>
+  </section>
+
+  <section class="slide s-jokes">
+    <h2>Фирменные папины шутки</h2>
+    <div class="big"><span id="jokeCount">0</span></div>
+    <p class="big-label" id="jokeLabel"></p>
+    <p class="lead">Считаем вместе — жми на кнопку каждый раз, когда папа пошутил.</p>
+    <button class="btn" id="jokeBtn" type="button">+1 фирменная шутка 😄</button>
+    <p class="muted" id="jokeNote"></p>
+  </section>
+
+  <section class="slide s-final" id="finalSlide">
+    <h2>С днём рождения! 🎉</h2>
+    <div class="wish">
+      <p>Поздравляю тебя с днём рождения! Желаю самое главное, это здоровья и счастья, ведь это самое важное в проживании опыта).</p>
+      <p>Желаю дальше развиваться во всех сферах твоей жизни, в том числе и духовной и финансовой.</p>
+      <p>Желаю тебе получить гражданство Польши как можно быстрее (как мы знаем, оно уже есть :) ).</p>
+      <p>Так же в подарок я хочу оплатить тебе 3 месяца подписки на Gemini Plus. Нажми на ссылку и позови меня, чтобы я тебе её оплатил :).</p>
+      <p>Я тебя люблю и на последок желаю еще столько же прожить!</p>
+    </div>
+    <!-- TODO: [вставь свою ссылку в href вместо "#"] -->
+    <a class="btn btn-gift" id="giftBtn" href="#" target="_blank" rel="noopener">🎁 Получить подарок</a>
+  </section>
+</main>
+
+<dialog class="modal" id="postcardModal" aria-labelledby="modalTitle">
+  <div class="modal-body">
+    <button class="modal-close" id="modalClose" type="button" aria-label="Закрыть">✕</button>
+    <h2 id="modalTitle"></h2>
+    <img id="modalPhoto" alt="Открытка из Рима, которая не доехала">
+    <p class="modal-fallback" id="modalFallback" hidden></p>
+    <p id="modalText"></p>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.3/confetti.browser.min.js"></script>
+<script>
+"use strict";
+
+/* ============================================================
+   CONFIG — все даты, тексты, коэффициенты и метрики в одном месте
+   ============================================================ */
+const CONFIG = {
+  dadBirth: "1973-12-05",   // ГГГГ-ММ-ДД, локальное время
+  sonBirth: "2000-04-06",  // точка отсчёта стажа отцовства
+  heartBpm: 70,             // средний пульс (ударов в минуту)
+  animationMs: 1800,        // длительность накрутки цифр
+  storageKey: "dad-card:jokes",
+  easterEggClicks: 5,       // сколько кликов по торту открывают окно
+  // TODO: [положи фото открытки в папку images/ рядом с index.html и поправь путь, если имя файла другое]
+  postcardPhoto: "images/rome-postcard.jpg",
+  texts: {
+    heroSub: "Специальный выпуск к твоему дню рождения",
+    heartNote: "Считаем по среднему пульсу — 70 ударов в минуту.",
+    dadSince: "С 6 апреля 2000 года — самая важная должность!",
+    jokeNote: "Счётчик сохраняется на этом устройстве.",
+    modalTitle: "Открытка из Рима 💌",
+    modalText: "Она так и не доехала, зато пожелания доехали. Пусть хотя бы здесь она до тебя дойдёт!",
+    modalFallback: "Фото пока не добавлено: положи файл images/rome-postcard.jpg рядом с index.html."
+  },
+  // Формы слов: [1 день, 2 дня, 5 дней]
+  words: {
+    year:   ["год", "года", "лет"],
+    month:  ["месяц", "месяца", "месяцев"],
+    day:    ["день", "дня", "дней"],
+    hour:   ["час", "часа", "часов"],
+    minute: ["минута", "минуты", "минут"],
+    second: ["секунда", "секунды", "секунд"],
+    joke:   ["фирменная шутка", "фирменные шутки", "фирменных шуток"]
+  },
+  // years × perYear = итоговое значение. Меняй коэффициенты под реальность.
+  habits: [
+    { emoji: "🚗", years: 30, perYear: 365, label: ["час за рулём", "часа за рулём", "часов за рулём"], note: "30+ лет стажа, ~1 час в день" },
+    { emoji: "🤸", years: 6,  perYear: 365, label: ["утренняя зарядка", "утренние зарядки", "утренних зарядок"], note: "~6 лет, каждый день" },
+    { emoji: "🧘", years: 4,  perYear: 300, label: ["практика для души", "практики для души", "практик для души"], note: "~4 года, около 300 раз в год" },
+    { emoji: "🏋️", years: 2,  perYear: 150, label: ["поход в зал", "похода в зал", "походов в зал"], note: "~2 года, примерно 3 раза в неделю" }
+  ]
+};
+
+/* ============================================================
+   1. ЧИСТЫЕ ФУНКЦИИ: даты и вычисления (без DOM)
+   ============================================================ */
+const MS = { second: 1e3, minute: 6e4, hour: 36e5, day: 864e5 };
+
+/**
+ * Разбирает строку ГГГГ-ММ-ДД в локальную дату (без сдвига часового пояса).
+ * @param {string} iso
+ * @returns {Date}
+ */
+function parseLocalDate(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/**
+ * Выбирает правильную форму слова для числа (1 день / 2 дня / 5 дней).
+ * @param {number} n
+ * @param {[string, string, string]} forms — формы для 1, 2 и 5
+ * @returns {string}
+ */
+function pluralize(n, forms) {
+  const abs = Math.abs(Math.trunc(n)) % 100;
+  const last = abs % 10;
+  if (abs > 10 && abs < 20) return forms[2];
+  if (last === 1) return forms[0];
+  if (last >= 2 && last <= 4) return forms[1];
+  return forms[2];
+}
+
+/**
+ * Календарная разница между датами в годах, месяцах и днях.
+ * @param {Date} from
+ * @param {Date} to
+ * @returns {{years:number, months:number, days:number}}
+ */
+function calendarDiff(from, to) {
+  let years = to.getFullYear() - from.getFullYear();
+  let months = to.getMonth() - from.getMonth();
+  let days = to.getDate() - from.getDate();
+  if (days < 0) {
+    months -= 1;
+    days += new Date(to.getFullYear(), to.getMonth(), 0).getDate(); // дней в прошлом месяце
+  }
+  if (months < 0) { years -= 1; months += 12; }
+  return { years, months, days };
+}
+
+/**
+ * Раскладывает интервал в миллисекундах на дни/часы/минуты/секунды.
+ * @param {number} ms
+ * @returns {{days:number, hours:number, minutes:number, seconds:number}}
+ */
+function splitDuration(ms) {
+  const safe = Math.max(0, ms);
+  return {
+    days: Math.floor(safe / MS.day),
+    hours: Math.floor(safe / MS.hour) % 24,
+    minutes: Math.floor(safe / MS.minute) % 60,
+    seconds: Math.floor(safe / MS.second) % 60
+  };
+}
+
+/**
+ * Считает значение привычки: годы × количество раз в год.
+ * @param {{years:number, perYear:number}} habit
+ * @returns {number}
+ */
+function calcHabitTotal(habit) {
+  return Math.round(habit.years * habit.perYear);
+}
+
+/**
+ * Считает метрики на момент `now`.
+ * @param {Date} now
+ */
+function calcMetrics(now) {
+  const dadBirth = parseLocalDate(CONFIG.dadBirth);
+  const age = calendarDiff(dadBirth, now);
+  const daysLived = Math.floor((now - dadBirth) / MS.day);
+  return { age, daysLived };
+}
+
+/**
+ * Сколько ударов сердца сделано к моменту `now` (растёт каждую секунду).
+ * @param {Date} now
+ * @returns {number}
+ */
+function calcHeartbeats(now) {
+  const minutesLived = (now - parseLocalDate(CONFIG.dadBirth)) / MS.minute;
+  return Math.floor(minutesLived * CONFIG.heartBpm);
+}
+
+/**
+ * Возвращает список личных метрик для отдельного слайда.
+ * Формат элемента: { emoji: "🎣", value: 120, label: ["рыбалка", "рыбалки", "рыбалок"] }
+ * @param {Date} now
+ * @returns {Array<{emoji:string, value:number, label:[string,string,string]}>}
+ */
+function getCustomMetrics(now) {
+  // TODO: [добавь 1–2 личные метрики: например, чашки кофе (лет × 365 × 2), шашлыки, поездки на дачу, пройденные километры]
+  return [];
+}
+
+/* ============================================================
+   2. ФОРМАТИРОВАНИЕ (строки, без DOM)
+   ============================================================ */
+const numberFormat = new Intl.NumberFormat("ru-RU");
+
+/**
+ * Форматирует число с пробелами между разрядами.
+ * @param {number} n
+ * @returns {string}
+ */
+const formatNumber = (n) => numberFormat.format(Math.round(n));
+
+/**
+ * Склеивает число и слово в правильной форме: «5 дней».
+ * @param {number} n
+ * @param {[string, string, string]} forms
+ * @returns {string}
+ */
+const withUnit = (n, forms) => `${formatNumber(n)} ${pluralize(n, forms)}`;
+
+/* ============================================================
+   3. РАБОТА С DOM
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Плавно накручивает число от 0 до target через requestAnimationFrame.
+ * @param {HTMLElement} el
+ * @param {number|function(): number} target — число или функция, возвращающая актуальное число
+ * @param {number} [duration]
+ * @param {function(): void} [onDone] — вызывается после завершения анимации
+ */
+function animateNumber(el, target, duration = CONFIG.animationMs, onDone) {
+  const read = typeof target === "function" ? target : () => target;
+  if (prefersReducedMotion) { el.textContent = formatNumber(read()); onDone?.(); return; }
+  const start = performance.now();
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+  function frame(now) {
+    const t = Math.min((now - start) / duration, 1);
+    el.textContent = formatNumber(read() * easeOutCubic(t));
+    if (t < 1) requestAnimationFrame(frame);
+    else onDone?.();
+  }
+  requestAnimationFrame(frame);
+}
+
+/**
+ * После накрутки продолжает считать удары сердца в реальном времени.
+ * @param {HTMLElement} el
+ */
+function startLiveHeartbeats(el) {
+  const tick = () => { el.textContent = formatNumber(calcHeartbeats(new Date())); };
+  tick();
+  setInterval(tick, 100);
+}
+
+/**
+ * Запускает накрутку числа, когда элемент впервые появляется на экране.
+ * Целевое значение берётся из data-target.
+ * @param {NodeListOf<HTMLElement>} elements
+ */
+function observeCounters(elements) {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      if (el.dataset.live === "heartbeats") {
+        animateNumber(el, () => calcHeartbeats(new Date()), CONFIG.animationMs, () => startLiveHeartbeats(el));
+      } else {
+        animateNumber(el, Number(el.dataset.target));
+      }
+      observer.unobserve(el); // анимируем один раз
+    });
+  }, { threshold: 0.5 });
+  elements.forEach((el) => observer.observe(el));
+}
+
+/**
+ * Показывает всплывающее сообщение на 2,5 секунды.
+ * @param {string} message
+ */
+function showToast(message) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+/**
+ * Запускает конфетти (если библиотека загрузилась).
+ * @param {object} [options]
+ */
+function fireConfetti(options = {}) {
+  if (typeof confetti !== "function" || prefersReducedMotion) return;
+  confetti({ particleCount: 90, spread: 75, origin: { y: 0.7 }, ...options });
+}
+
+/** Праздничный салют с двух сторон экрана. */
+function fireFireworks() {
+  fireConfetti({ angle: 60, origin: { x: 0, y: 0.8 }, particleCount: 120 });
+  fireConfetti({ angle: 120, origin: { x: 1, y: 0.8 }, particleCount: 120 });
+}
+
+/**
+ * Рисует число и подпись, настраивая счётчик на накрутку.
+ * @param {string} valueId — id элемента с числом
+ * @param {number} value
+ */
+function setCounter(valueId, value) {
+  const el = $(valueId);
+  el.dataset.target = value;
+  el.textContent = "0";
+}
+
+/** Заполняет слайды возраста, сердца и подписи героя. */
+function renderStaticMetrics(now) {
+  const { age, daysLived } = calcMetrics(now);
+  const isBirthday = age.months === 0 && age.days === 0;
+
+  $("heroSub").textContent = CONFIG.texts.heroSub;
+  $("heartNote").textContent = CONFIG.texts.heartNote;
+  $("dadSince").textContent = CONFIG.texts.dadSince;
+  $("jokeNote").textContent = CONFIG.texts.jokeNote;
+
+  setCounter("ageYears", age.years);
+  $("ageLabel").textContent = isBirthday
+    ? `${pluralize(age.years, CONFIG.words.year)} — именно сегодня!`
+    : `${pluralize(age.years, CONFIG.words.year)}, ${withUnit(age.months, CONFIG.words.month)} и ${withUnit(age.days, CONFIG.words.day)}`;
+
+  setCounter("daysLived", daysLived);
+  $("daysLivedLabel").textContent = pluralize(daysLived, CONFIG.words.day);
+  $("heartbeats").textContent = "0"; // дальше считает animateNumber → startLiveHeartbeats
+  document.documentElement.style.setProperty("--beat", `${60 / CONFIG.heartBpm}s`);
+}
+
+/**
+ * Строит HTML-карточки метрик (привычки и личные метрики).
+ * @param {Array<{emoji:string, value:number, label:string[], note?:string}>} items
+ * @returns {string}
+ */
+function buildHabitCards(items) {
+  return items.map((item, i) => `
+    <div class="habit">
+      <span class="habit-emoji" aria-hidden="true">${item.emoji}</span>
+      <span class="habit-value count" data-target="${item.value}">0</span>
+      <span class="habit-label">${pluralize(item.value, item.label)}${item.note ? ` — ${item.note}` : ""}</span>
+    </div>`).join("");
+}
+
+/** Рисует слайд привычек и (если есть) слайд личных метрик. */
+function renderHabits(now) {
+  const habits = CONFIG.habits.map((h) => ({ ...h, value: calcHabitTotal(h) }));
+  $("habits").innerHTML = buildHabitCards(habits);
+
+  const custom = getCustomMetrics(now);
+  if (custom.length) {
+    $("customList").innerHTML = buildHabitCards(custom);
+    $("customSlide").hidden = false;
+  }
+}
+
+/** Создаёт ячейки таймера один раз, чтобы потом обновлять только текст. */
+function createTimerCells() {
+  const units = [["days", "day"], ["hours", "hour"], ["minutes", "minute"], ["seconds", "second"]];
+  $("dadTimer").innerHTML = units.map(([key]) =>
+    `<div class="timer-cell"><b id="t-${key}-v">0</b><span id="t-${key}-l"></span></div>`).join("");
+}
+
+/** Обновляет таймер «Стаж лучшего папы». */
+function updateDadTimer() {
+  const parts = splitDuration(Date.now() - parseLocalDate(CONFIG.sonBirth));
+  const map = { days: "day", hours: "hour", minutes: "minute", seconds: "second" };
+  Object.entries(map).forEach(([key, wordKey]) => {
+    $(`t-${key}-v`).textContent = formatNumber(parts[key]);
+    $(`t-${key}-l`).textContent = pluralize(parts[key], CONFIG.words[wordKey]);
+  });
+}
+
+/** Запускает живой таймер: обновление раз в секунду. */
+function startDadTimer() {
+  createTimerCells();
+  updateDadTimer();
+  setInterval(updateDadTimer, 1000);
+}
+
+/* ---------- Счётчик шуток (localStorage) ---------- */
+
+/** @returns {number} сохранённое количество шуток */
+function loadJokes() {
+  try { return Number(localStorage.getItem(CONFIG.storageKey)) || 0; }
+  catch { return 0; } // приватный режим / запрет хранилища
+}
+
+/** @param {number} n */
+function saveJokes(n) {
+  try { localStorage.setItem(CONFIG.storageKey, String(n)); } catch { /* ничего страшного */ }
+}
+
+/** Обновляет число и подпись счётчика шуток. */
+function renderJokes(n) {
+  $("jokeCount").textContent = formatNumber(n);
+  $("jokeLabel").textContent = pluralize(n, CONFIG.words.joke);
+}
+
+/** Подключает кнопку «+1 фирменная шутка». */
+function initJokeCounter() {
+  let count = loadJokes();
+  renderJokes(count);
+  $("jokeBtn").addEventListener("click", () => {
+    count += 1;
+    saveJokes(count);
+    renderJokes(count);
+    // TODO: [добавь «ачивки» на круглые числа: на 10, 50, 100 шуток показывать showToast() со смешным текстом]
+    fireConfetti({ origin: { y: 0.6 } });
+  });
+}
+
+/* ---------- Пасхалка ---------- */
+
+/** Открывает модальное окно с открыткой из Рима. */
+function openPostcardModal() {
+  $("postcardModal").showModal();
+}
+
+/** Заполняет модальное окно и подключает закрытие (кнопка, фон, Esc). После закрытия — салют. */
+function initPostcardModal() {
+  const modal = $("postcardModal");
+  const photo = $("modalPhoto");
+  const fallback = $("modalFallback");
+
+  $("modalTitle").textContent = CONFIG.texts.modalTitle;
+  $("modalText").textContent = CONFIG.texts.modalText;
+  fallback.textContent = CONFIG.texts.modalFallback;
+
+  // Если файла с фото ещё нет — показываем подсказку вместо битой картинки
+  photo.addEventListener("error", () => { photo.hidden = true; fallback.hidden = false; });
+  photo.src = CONFIG.postcardPhoto;
+
+  $("modalClose").addEventListener("click", () => modal.close());
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); }); // клик по затемнению
+  modal.addEventListener("close", fireFireworks);
+}
+
+/** Секрет: N кликов по торту в первом слайде открывают окно с открыткой. */
+function initEasterEgg() {
+  let clicks = 0;
+  $("easterEggBtn").addEventListener("click", () => {
+    clicks += 1;
+    // TODO: [добавь отклик на каждый клик: например, тост «ещё 3 клика…» или мини-эффект конфетти]
+    if (clicks >= CONFIG.easterEggClicks) {
+      clicks = 0;
+      openPostcardModal();
+    }
+  });
+}
+
+/** Салют при первом появлении финального слайда. */
+function initFinalCelebration() {
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    fireFireworks();
+    observer.disconnect();
+  }, { threshold: 0.6 });
+  observer.observe($("finalSlide"));
+}
+
+/* ============================================================
+   4. ТОЧКА ВХОДА
+   ============================================================ */
+function init() {
+  const now = new Date();
+  renderStaticMetrics(now);
+  renderHabits(now);
+  startDadTimer();
+  initJokeCounter();
+  initPostcardModal();
+  initEasterEgg();
+  initFinalCelebration();
+  observeCounters(document.querySelectorAll(".count"));
+}
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
