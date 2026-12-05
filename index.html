@@ -168,6 +168,37 @@
   }
   .toast.show { transform: translate(-50%, 0); }
   [hidden] { display: none !important; }
+
+  /* ===== Слайды строго на весь экран ===== */
+  html { scroll-snap-type: y mandatory; }          /* всегда доезжает до границы слайда */
+
+  .slide {
+    min-height: 100vh;                             /* запасной вариант для старых браузеров */
+    min-height: 100svh;                            /* svh = видимая высота экрана телефона */
+    scroll-snap-stop: always;                      /* быстрый свайп не перепрыгивает слайд */
+    padding-bottom: calc(var(--pad) + env(safe-area-inset-bottom, 0px));
+    gap: clamp(10px, 2.2svh, 18px);
+  }
+
+/* Размеры зависят и от высоты экрана, чтобы контент помещался в один экран */
+  h1 { font-size: clamp(2.2rem, min(11vw, 9svh), 5rem); }
+  .big { font-size: clamp(2.6rem, min(17vw, 12svh), 7.5rem); }
+  .timer-cell b { font-size: clamp(1.6rem, min(9vw, 6svh), 3rem); }
+  .habit { padding: clamp(10px, 1.8svh, 16px) 18px; }
+  .habit-value { font-size: clamp(1.4rem, min(8vw, 4.5svh), 2.4rem); }
+  .wish-card { padding: clamp(10px, 1.8svh, 14px) 16px; }
+  .wish { font-size: clamp(.95rem, 2.4svh, 1.12rem); }
+
+/* Низкие экраны (маленькие телефоны, альбомная ориентация) */
+  @media (max-height: 700px) {
+    .slide {
+      padding-top: calc(16px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+    .hero-emoji { font-size: 3rem; }
+    .lead { font-size: 1.05rem; }
+  }
+
   @media (min-width: 700px) { .timer { grid-template-columns: repeat(4, 1fr); } }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; } * { transition: none !important; }
